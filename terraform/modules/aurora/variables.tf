@@ -49,7 +49,7 @@ variable "engine_version" {
 variable "min_capacity" {
   description = "Minimum ACU capacity for Serverless v2 scaling"
   type        = number
-  default     = 0.5
+  default     = 0
 }
 
 variable "max_capacity" {

@@ -3,13 +3,13 @@ terraform {
 }
 
 module "vpc" {
-  source      = "../../modules/vpc"
+  source      = "./modules/vpc"
   project     = var.project
   environment = var.environment
 }
 
 module "frontend" {
-  source      = "../../modules/frontend"
+  source      = "./modules/frontend"
   project     = var.project
   environment = var.environment
   allowed_ips = var.allowed_ips
@@ -19,7 +19,7 @@ module "frontend" {
 }
 
 module "api_gateway" {
-  source      = "../../modules/api_gateway"
+  source      = "./modules/api_gateway"
   project     = var.project
   environment = var.environment
 
@@ -27,7 +27,7 @@ module "api_gateway" {
 }
 
 module "lambda" {
-  source      = "../../modules/lambda"
+  source      = "./modules/lambda"
   project     = var.project
   environment = var.environment
 
@@ -39,7 +39,7 @@ module "lambda" {
 }
 
 module "aurora" {
-  source      = "../../modules/aurora"
+  source      = "./modules/aurora"
   project     = var.project
   environment = var.environment
 
