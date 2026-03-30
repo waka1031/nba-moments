@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(curl -s \"https://registry.terraform.io/v1/providers/hashicorp/aws\")",
-      "Bash(python -c \"import sys,json; print\\(json.load\\(sys.stdin\\)[''''version'''']\\)\")",
-      "Bash(terraform:*)"
-    ]
-  }
-}
