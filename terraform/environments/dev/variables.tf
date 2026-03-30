@@ -14,3 +14,18 @@ variable "allowed_ips" {
   type        = list(string)
   default     = []
 }
+
+variable "lambda_timeout" {
+  description = "Lambda function timeout in seconds"
+  type        = number
+}
+
+variable "lambda_memory_size" {
+  description = "Lambda function memory size in MB"
+  type        = number
+}
+
+variable "lambda_log_retention_in_days" {
+  description = "Lambda CloudWatch Logs retention period in days"
+  type        = number
+}

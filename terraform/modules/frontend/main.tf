@@ -1,5 +1,8 @@
 locals {
-  name_prefix = "${var.project}-${var.environment}"
+  name_prefix       = "${var.project}-${var.environment}"
+  api_url_no_scheme = replace(var.api_gateway_invoke_url, "https://", "")
+  api_origin_domain = split("/", local.api_url_no_scheme)[0]
+  api_origin_path   = "/${split("/", local.api_url_no_scheme)[1]}"
 }
 
 resource "aws_s3_bucket" "frontend" {
@@ -59,16 +62,52 @@ resource "aws_cloudfront_distribution" "this" {
     }
   }
 
+  ordered_cache_behavior {
+    path_pattern             = "/api/*"
+    allowed_methods          = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = aws_cloudfront_cache_policy.api.id
+    origin_request_policy_id = aws_cloudfront_origin_request_policy.api.id
+    target_origin_id         = "api-gateway"
+    viewer_protocol_policy   = "redirect-to-https"
+    compress                 = true
+
+    dynamic "function_association" {
+      for_each = length(var.allowed_ips) > 0 ? [1] : []
+      content {
+        event_type   = "viewer-request"
+        function_arn = aws_cloudfront_function.ip_restrict[0].arn
+      }
+    }
+  }
+
   origin {
     domain_name              = aws_s3_bucket.frontend.bucket_regional_domain_name
     origin_id                = aws_s3_bucket.frontend.id
     origin_access_control_id = aws_cloudfront_origin_access_control.this.id
   }
 
+  origin {
+    domain_name = local.api_origin_domain
+    origin_id   = "api-gateway"
+    origin_path = local.api_origin_path
+
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = "https-only"
+      origin_ssl_protocols   = ["TLSv1.2"]
+    }
+
+    custom_header {
+      name  = "x-api-key"
+      value = var.api_key_value
+    }
+  }
+
   default_root_object = "index.html"
   enabled             = true
   http_version        = "http2"
-  # Log設定
 
   restrictions {
     geo_restriction {
@@ -109,6 +148,40 @@ resource "aws_cloudfront_function" "ip_restrict" {
   code = templatefile("${path.module}/functions/ip-restrict.js", {
     allowed_ips = jsonencode(var.allowed_ips)
   })
+}
+
+resource "aws_cloudfront_cache_policy" "api" {
+  name        = "${local.name_prefix}-cf-api-cache-policy"
+  default_ttl = 0
+  max_ttl     = 0
+  min_ttl     = 0
+  parameters_in_cache_key_and_forwarded_to_origin {
+    cookies_config {
+      cookie_behavior = "none"
+    }
+    headers_config {
+      header_behavior = "none"
+    }
+    query_strings_config {
+      query_string_behavior = "none"
+    }
+  }
+}
+
+resource "aws_cloudfront_origin_request_policy" "api" {
+  name = "${local.name_prefix}-cf-api-origin-request-policy"
+  cookies_config {
+    cookie_behavior = "all"
+  }
+  headers_config {
+    header_behavior = "allExcept"
+    headers {
+      items = ["host"]
+    }
+  }
+  query_strings_config {
+    query_string_behavior = "all"
+  }
 }
 
 resource "aws_cloudfront_cache_policy" "this" {
